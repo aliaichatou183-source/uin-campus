@@ -1,8 +1,5 @@
 
-#include "uincampus/calculs.hpp"
-#include "uincampus/regles.hpp"
-#include "uincampus/saisie.hpp"
-#include "uincampus/version.hpp"
+#include "uincampus/uincampus.hpp"
 
 #include <cstdlib>
 #include <format>
@@ -21,13 +18,9 @@ void afficherLigne(std::string_view libelle, std::string_view valeur) {
 }
 
 void afficherAide() {
-    std::println("UIN-Campus — Aide");
-    std::println("");
-    std::println("Utilisation : uin-campus [option]");
-    std::println("");
-    std::println("Options disponibles :");
-    std::println("  --version   Afficher la version");
-    std::println("  --aide      Afficher cette aide");
+    std::println("Usage : uin-campus [--version] [--aide]");
+    std::println("  --version  affiche la version et les informations de construction");
+    std::println("  --aide     affiche cette aide");
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -39,7 +32,7 @@ Suite traiterOptions(std::span<char *> arguments) {
         const std::string_view option{argument};
 
         if (option == "--version") {
-            std::println("uin-campus {}", uin::version());
+            std::println("{}", uin::informationsConstruction());
             return Suite::Terminer;
         }
 
