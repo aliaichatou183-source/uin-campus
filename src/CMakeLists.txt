@@ -17,6 +17,14 @@ add_library(uincampus_core
 # Alias public
 add_library(uin::core ALIAS uincampus_core)
 
+target_precompile_headers(uincampus_core PRIVATE
+    <format>
+    <print>
+    <string>
+    <string_view>
+    <vector>
+)
+
 # Répertoires des en-têtes
 target_include_directories(uincampus_core
     PUBLIC
