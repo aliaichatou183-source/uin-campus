@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -20,7 +21,6 @@ void afficherAide() {
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
-
     if (arguments.size() <= 1) {
         return Suite::Continuer;
     }
@@ -47,7 +47,6 @@ Suite traiterOptions(std::span<char *> arguments) {
 }
 
 void afficherReleve(const uin::Etudiant &etudiant) {
-
     std::println("\n{:=<72}", "");
     std::println("Relevé de notes — {} ({})", etudiant.nomComplet(), etudiant.matricule());
     std::println("{:=<72}", "");
@@ -75,18 +74,26 @@ void afficherReleve(const uin::Etudiant &etudiant) {
 }
 
 [[nodiscard]] uin::UE saisirUE(int numero) {
-
     std::println("\nUE {}", numero);
 
-    return uin::UE{uin::lireTexteNonVide(" Code : "), uin::lireTexteNonVide(" Intitulé : "),
-                   uin::lireEntier(" Crédits (1 à 30) : ", 1, 30),
-                   static_cast<double>(uin::lireEntier(" Coefficient (1 à 10) : ", 1, 10))};
+    std::string code = uin::lireTexteNonVide(" Code : ");
+    std::string intitule = uin::lireTexteNonVide(" Intitulé : ");
+
+    const int credits = uin::lireEntier(" Crédits (1 à 30) : ", 1, 30);
+
+    const int coefficient =
+        uin::lireEntier(" Coefficient (1 à 10, 0 = égal aux crédits) : ", 0, 10);
+
+    if (coefficient == 0) {
+        return uin::UE{std::move(code), std::move(intitule), credits};
+    }
+
+    return uin::UE{std::move(code), std::move(intitule), credits, static_cast<double>(coefficient)};
 }
 
 } // namespace
 
 int main(int argc, char *argv[]) {
-
     const std::span arguments{argv, static_cast<std::size_t>(argc)};
 
     switch (traiterOptions(arguments)) {
@@ -103,22 +110,16 @@ int main(int argc, char *argv[]) {
     try {
         std::println("UIN-Campus {} — Relevé d'un étudiant\n", uin::version());
 
-        const std::string matricule = uin::lireTexteNonVide("Matricule : ");
-
-        const std::string nom = uin::lireTexteNonVide("Nom : ");
-
-        const std::string prenom = uin::lireTexteNonVide("Prénom : ");
-
-        uin::Etudiant etudiant{matricule, nom, prenom};
+        uin::Etudiant etudiant{{.matricule = uin::lireTexteNonVide("Matricule : "),
+                                .nom = uin::lireTexteNonVide("Nom : "),
+                                .prenom = uin::lireTexteNonVide("Prénom : ")}};
 
         const int nbUE = uin::lireEntier("Nombre d'UE (1 à 30) : ", 1, 30);
 
         for (int i{1}; i <= nbUE; ++i) {
             const uin::UE ue = saisirUE(i);
 
-            const uin::Note note{uin::lireNote(" Note : ")};
-
-            etudiant.enregistrerResultat(ue, note);
+            etudiant.enregistrerResultat(ue, uin::Note{uin::lireNote(" Note : ")});
         }
 
         afficherReleve(etudiant);
