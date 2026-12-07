@@ -1,6 +1,7 @@
 
 #include "uincampus/etudiant.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 #include <stdexcept>
@@ -77,6 +78,12 @@ int Etudiant::creditsInscrits() const {
 
 Mention Etudiant::mention() const {
     return mentionPour(moyenne());
+}
+
+const ResultatUE &Etudiant::meilleurResultat() const {
+    assert(aDesResultats() && "Etudiant::meilleurResultat() : aucun résultat");
+
+    return *std::ranges::max_element(resultats_, {}, &ResultatUE::note);
 }
 
 } // namespace uin

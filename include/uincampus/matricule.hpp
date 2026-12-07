@@ -1,6 +1,8 @@
-
 #pragma once
 
+#include <compare>
+#include <format>
+#include <iosfwd>
 #include <string>
 #include <string_view>
 
@@ -23,6 +25,17 @@ class Matricule {
 
     [[nodiscard]] int annee() const;
     [[nodiscard]] int numero() const;
+
+    /// Comparaisons entre deux matricules.
+    friend auto operator<=>(const Matricule &, const Matricule &) = default;
+    friend bool operator==(const Matricule &, const Matricule &) = default;
+
+    /// Comparaison avec une chaîne de caractères.
+    friend bool operator==(const Matricule &m, std::string_view texte) {
+        return m.texte_ == texte;
+    }
+
+    friend std::ostream &operator<<(std::ostream &flux, const Matricule &m);
 
   private:
     std::string texte_;
@@ -48,3 +61,10 @@ class Matricule::Generateur {
 };
 
 } // namespace uin
+
+/// Formateur de Matricule pour std::format et std::println.
+template <> struct std::formatter<uin::Matricule> : std::formatter<std::string_view> {
+    auto format(const uin::Matricule &m, std::format_context &ctx) const {
+        return std::formatter<std::string_view>::format(m.texte(), ctx);
+    }
+};

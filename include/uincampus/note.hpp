@@ -1,7 +1,10 @@
-
 #pragma once
 
 #include "uincampus/regles.hpp"
+
+#include <compare>
+#include <format>
+#include <iosfwd>
 
 namespace uin {
 
@@ -13,9 +16,6 @@ class Note {
     explicit Note(double valeur);
 
     /// Construit une note sur 20 à partir d'un autre barème.
-    /// Exemple : 45 sur 60 donne 15 sur 20.
-    /// @throws std::invalid_argument si le barème n'est pas strictement positif
-    /// ou si la note obtenue est hors de [noteMin ; noteMax]
     [[nodiscard]] static Note depuisBareme(double valeur, double bareme);
 
     [[nodiscard]] double valeur() const {
@@ -30,8 +30,29 @@ class Note {
         return mentionPour(valeur_);
     }
 
+    /// Génère les comparaisons entre deux notes.
+    friend auto operator<=>(const Note &, const Note &) = default;
+
+    /// Affichage avec std::cout.
+    friend std::ostream &operator<<(std::ostream &flux, const Note &note);
+
   private:
     double valeur_;
 };
 
+namespace litteraux {
+
+/// Littéraux : 14.5_note ou 16_note.
+[[nodiscard]] Note operator""_note(long double valeur);
+[[nodiscard]] Note operator""_note(unsigned long long valeur);
+
+} // namespace litteraux
+
 } // namespace uin
+
+/// Permet d'utiliser Note avec std::format et std::println.
+template <> struct std::formatter<uin::Note> : std::formatter<double> {
+    auto format(const uin::Note &note, std::format_context &ctx) const {
+        return std::formatter<double>::format(note.valeur(), ctx);
+    }
+};

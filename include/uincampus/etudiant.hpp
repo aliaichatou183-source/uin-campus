@@ -34,8 +34,8 @@ class Etudiant {
     /// Constructeur avec identité et premiers résultats.
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
-    [[nodiscard]] const std::string &matricule() const {
-        return identite_.matricule.texte();
+    [[nodiscard]] const Matricule &matricule() const {
+        return identite_.matricule;
     }
 
     [[nodiscard]] const std::string &nom() const {
@@ -67,6 +67,11 @@ class Etudiant {
 
     /// @pre aDesResultats()
     [[nodiscard]] Mention mention() const;
+
+    /// Résultat dont la note est la plus haute.
+    /// En cas d'égalité, renvoie le premier résultat rencontré.
+    /// @pre aDesResultats()
+    [[nodiscard]] const ResultatUE &meilleurResultat() const;
 
   private:
     Identite identite_;

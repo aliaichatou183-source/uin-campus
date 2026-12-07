@@ -61,18 +61,21 @@ void afficherReleve(const uin::Etudiant &etudiant) {
 
     for (const auto &[ue, note] : etudiant.resultats()) {
         std::println("{:<8} {:<30} {:>5} {:>8} {:>6.2f} {}", ue.code(), ue.intitule(),
-                     ue.coefficient(), ue.credits(), note.valeur(),
+                     ue.coefficient(), ue.credits(), note,
                      note.estValidante() ? "Validée" : "Non validée");
     }
 
     std::println("{:-<72}", "");
 
     if (etudiant.aDesResultats()) {
-        std::println("Moyenne : {:.2f}", uin::arrondir(etudiant.moyenne()));
+        const auto &meilleur = etudiant.meilleurResultat();
 
-        std::println("Crédits : {} / {}", etudiant.creditsObtenus(), etudiant.creditsInscrits());
+        std::println("Moyenne : {:.2f}    Crédits : {} / {}", uin::arrondir(etudiant.moyenne()),
+                     etudiant.creditsObtenus(), etudiant.creditsInscrits());
 
-        std::println("Mention : {}", uin::libelle(etudiant.mention()));
+        std::println("Mention : {}", etudiant.mention());
+
+        std::println("Meilleur résultat : {} ({:.2f})", meilleur.ue.code(), meilleur.note);
     }
 }
 
@@ -110,8 +113,7 @@ void afficherReleve(const uin::Etudiant &etudiant) {
         if (saisie.empty()) {
             uin::Matricule attribue = generateur.suivant();
 
-            std::println(" → matricule attribué : {}", attribue.texte());
-
+            std::println(" → matricule attribué : {}", attribue);
             return attribue;
         }
 
@@ -132,10 +134,9 @@ void afficherClassement(const uin::Promotion &promotion) {
 
     for (const auto &[rang, etudiant] : promotion.classement()) {
         std::println("{:>3}. {:<32} {:>6.2f} {}", rang, etudiant->nomComplet(),
-                     uin::arrondir(etudiant->moyenne()), uin::libelle(etudiant->mention()));
+                     uin::arrondir(etudiant->moyenne()), etudiant->mention());
     }
 }
-
 } // namespace
 
 int main(int argc, char *argv[]) {
