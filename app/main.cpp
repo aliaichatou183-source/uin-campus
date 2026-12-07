@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <exception>
 #include <format>
+#include <iostream>
 #include <print>
 #include <span>
 #include <stdexcept>
@@ -94,16 +95,44 @@ void afficherReleve(const uin::Etudiant &etudiant) {
     return uin::UE{std::move(code), std::move(intitule), credits, static_cast<double>(coefficient)};
 }
 
+// Saisie manuelle ou attribution automatique du matricule.
+[[nodiscard]] uin::Matricule saisirMatricule(uin::Matricule::Generateur &generateur) {
+    while (true) {
+        std::print(" Matricule (Entrée = attribution automatique) : ");
+
+        std::string saisie;
+
+        if (!std::getline(std::cin, saisie)) {
+            throw std::runtime_error("Impossible de lire le matricule.");
+        }
+
+        // Entrée seule : attribution automatique.
+        if (saisie.empty()) {
+            uin::Matricule attribue = generateur.suivant();
+
+            std::println(" → matricule attribué : {}", attribue.texte());
+
+            return attribue;
+        }
+
+        // Saisie manuelle : vérifier le format avant construction.
+        if (uin::Matricule::estValide(saisie)) {
+            return uin::Matricule{saisie};
+        }
+
+        std::println(" Format attendu : {}-AAAA-NNN (ex. {}-2026-001)", uin::Matricule::prefixe,
+                     uin::Matricule::prefixe);
+    }
+}
+
 void afficherClassement(const uin::Promotion &promotion) {
     std::println("\n{:=<64}", "");
     std::println("Classement — {} ({} étudiant(s))", promotion.nom(), promotion.effectif());
     std::println("{:=<64}", "");
 
-    int rang{1};
-
-    for (const uin::Etudiant *e : promotion.classement()) {
-        std::println("{:>3}. {:<32} {:>6.2f} {}", rang++, e->nomComplet(),
-                     uin::arrondir(e->moyenne()), uin::libelle(e->mention()));
+    for (const auto &[rang, etudiant] : promotion.classement()) {
+        std::println("{:>3}. {:<32} {:>6.2f} {}", rang, etudiant->nomComplet(),
+                     uin::arrondir(etudiant->moyenne()), uin::libelle(etudiant->mention()));
     }
 }
 
@@ -138,13 +167,19 @@ int main(int argc, char *argv[]) {
             ues.push_back(saisirUE(i));
         }
 
-        // 2. Saisie des étudiants et de leurs notes.
+        // 2. Nombre d'étudiants.
         const int nbEtudiants = uin::lireEntier("\nNombre d'étudiants (1 à 100) : ", 1, 100);
 
+        // 3. Création du générateur pour l'année choisie.
+        const int annee = uin::lireEntier("Année d'inscription (2000 à 2100) : ", 2000, 2100);
+
+        uin::Matricule::Generateur generateur{annee};
+
+        // 4. Saisie des étudiants et de leurs notes.
         for (int i{1}; i <= nbEtudiants; ++i) {
             std::println("\nÉtudiant {}", i);
 
-            uin::Etudiant etudiant{{.matricule = uin::lireTexteNonVide(" Matricule : "),
+            uin::Etudiant etudiant{{.matricule = saisirMatricule(generateur),
                                     .nom = uin::lireTexteNonVide(" Nom : "),
                                     .prenom = uin::lireTexteNonVide(" Prénom : ")}};
 
@@ -161,11 +196,12 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        // 3. Affichage des relevés et du classement.
+        // 5. Affichage des relevés.
         for (const uin::Etudiant &e : promotion.etudiants()) {
             afficherReleve(e);
         }
 
+        // 6. Affichage du classement avec gestion des ex æquo.
         afficherClassement(promotion);
 
     } catch (const std::exception &e) {

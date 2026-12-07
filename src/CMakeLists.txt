@@ -16,6 +16,7 @@ add_library(uincampus_core
     ue.cpp
     etudiant.cpp
     promotion.cpp
+    matricule.cpp
 )
 
 # Alias public

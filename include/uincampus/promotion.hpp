@@ -3,6 +3,7 @@
 
 #include "uincampus/etudiant.hpp"
 
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,8 +41,16 @@ class Promotion {
     /// @throws std::out_of_range si le matricule est inconnu
     [[nodiscard]] Etudiant retirer(std::string_view matricule);
 
+    static constexpr std::size_t effectifMax = 200;
+
     /// Classement par moyenne décroissante.
-    [[nodiscard]] std::vector<const Etudiant *> classement() const;
+
+    struct LigneClassement {
+        int rang;
+        const Etudiant *etudiant;
+    };
+
+    [[nodiscard]] std::vector<LigneClassement> classement() const;
 
   private:
     std::string nom_;
