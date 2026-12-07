@@ -23,6 +23,27 @@ void afficherAide() {
     std::println("  --aide     affiche cette aide");
 }
 
+[[nodiscard]] uin::EtatCivil saisirEtatCivil() {
+    return uin::EtatCivil{.nom = uin::lireTexteNonVide(" Nom : "),
+                          .prenom = uin::lireTexteNonVide(" Prénom : ")};
+}
+
+[[nodiscard]] uin::Grade saisirGrade() {
+    std::println("\nGrades disponibles :");
+    std::println("  1. Assistant");
+    std::println("  2. Maître-assistant");
+    std::println("  3. Maître de conférences");
+    std::println("  4. Professeur titulaire");
+
+    const int choix = uin::lireEntier(" Grade (1 à 4) : ", 1, 4);
+
+    return static_cast<uin::Grade>(choix - 1);
+}
+
+void afficherSignataire(std::string_view role, const uin::Personne &personne) {
+    std::println("{} {}", role, personne.nomComplet());
+}
+
 Suite traiterOptions(std::span<char *> arguments) {
     if (arguments.size() <= 1) {
         return Suite::Continuer;
@@ -49,7 +70,8 @@ Suite traiterOptions(std::span<char *> arguments) {
     return Suite::Continuer;
 }
 
-void afficherReleve(const uin::Etudiant &etudiant) {
+void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &responsable,
+                    const uin::Administratif &agent) {
     std::println("\n{:=<72}", "");
     std::println("Relevé de notes — {} ({})", etudiant.nomComplet(), etudiant.matricule());
     std::println("{:=<72}", "");
@@ -77,6 +99,10 @@ void afficherReleve(const uin::Etudiant &etudiant) {
 
         std::println("Meilleur résultat : {} ({:.2f})", meilleur.ue.code(), meilleur.note);
     }
+
+    std::println();
+    afficherSignataire("Visa du responsable :", responsable);
+    afficherSignataire("Établi par :", agent);
 }
 
 [[nodiscard]] uin::UE saisirUE(int numero) {
@@ -127,7 +153,7 @@ void afficherReleve(const uin::Etudiant &etudiant) {
     }
 }
 
-void afficherClassement(const uin::Promotion &promotion) {
+void afficherClassement(const uin::Promotion &promotion, const uin::Enseignant &responsable) {
     std::println("\n{:=<64}", "");
     std::println("Classement — {} ({} étudiant(s))", promotion.nom(), promotion.effectif());
     std::println("{:=<64}", "");
@@ -136,7 +162,12 @@ void afficherClassement(const uin::Promotion &promotion) {
         std::println("{:>3}. {:<32} {:>6.2f} {}", rang, etudiant->nomComplet(),
                      uin::arrondir(etudiant->moyenne()), etudiant->mention());
     }
+
+    std::println();
+    std::println("Responsable pédagogique : {}", responsable.nomComplet());
+    std::println("Grade : {}", responsable.grade());
 }
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -157,6 +188,18 @@ int main(int argc, char *argv[]) {
         std::println("UIN-Campus {} — Saisie d'une promotion\n", uin::version());
 
         uin::Promotion promotion{uin::lireTexteNonVide("Nom de la promotion : ")};
+
+        // Responsable pédagogique.
+        std::println("\n--- Responsable pédagogique ---");
+
+        uin::Enseignant responsable{saisirEtatCivil(), saisirGrade(),
+                                    uin::lireTexteNonVide(" Spécialité : ")};
+
+        // Agent de scolarité.
+        std::println("\n--- Agent de scolarité ---");
+
+        uin::Administratif agent{saisirEtatCivil(), "Scolarité",
+                                 uin::lireTexteNonVide(" Fonction : ")};
 
         // 1. Saisie des UE une seule fois.
         const int nbUE = uin::lireEntier("Nombre d'UE du semestre (1 à 30) : ", 1, 30);
@@ -199,12 +242,10 @@ int main(int argc, char *argv[]) {
 
         // 5. Affichage des relevés.
         for (const uin::Etudiant &e : promotion.etudiants()) {
-            afficherReleve(e);
+            afficherReleve(e, responsable, agent);
         }
-
         // 6. Affichage du classement avec gestion des ex æquo.
-        afficherClassement(promotion);
-
+        afficherClassement(promotion, responsable);
     } catch (const std::exception &e) {
         std::println(stderr, "Erreur : {}", e.what());
         return EXIT_FAILURE;

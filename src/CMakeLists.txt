@@ -17,6 +17,10 @@ add_library(uincampus_core
     etudiant.cpp
     promotion.cpp
     matricule.cpp
+    personne.cpp
+    enseignant.cpp
+    administratif.cpp
+
 )
 
 # Alias public

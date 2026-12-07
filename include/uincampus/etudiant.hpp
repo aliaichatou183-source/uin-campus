@@ -1,18 +1,17 @@
-
 #pragma once
 
 #include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
+#include "uincampus/personne.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
 
 #include <initializer_list>
-#include <string>
 #include <vector>
 
 namespace uin {
 
-/// Identité civile d'un étudiant.
+/// Identité civile et universitaire d'un étudiant.
 struct Identite {
     Matricule matricule;
     std::string nom;
@@ -26,27 +25,16 @@ struct ResultatUE {
 };
 
 /// Étudiant inscrit à l'UIN.
-class Etudiant {
-  public:
-    /// Constructeur à partir de l'identité.
+class Etudiant : public Personne {
+public:
     explicit Etudiant(Identite identite);
 
-    /// Constructeur avec identité et premiers résultats.
-    Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
+    Etudiant(Identite identite,
+             std::initializer_list<ResultatUE> resultats);
 
     [[nodiscard]] const Matricule &matricule() const {
-        return identite_.matricule;
+        return matricule_;
     }
-
-    [[nodiscard]] const std::string &nom() const {
-        return identite_.nom;
-    }
-
-    [[nodiscard]] const std::string &prenom() const {
-        return identite_.prenom;
-    }
-
-    [[nodiscard]] std::string nomComplet() const;
 
     void enregistrerResultat(UE ue, Note note);
 
@@ -73,8 +61,8 @@ class Etudiant {
     /// @pre aDesResultats()
     [[nodiscard]] const ResultatUE &meilleurResultat() const;
 
-  private:
-    Identite identite_;
+private:
+    Matricule matricule_;
     std::vector<ResultatUE> resultats_;
 };
 

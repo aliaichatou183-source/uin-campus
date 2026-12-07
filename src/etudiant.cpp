@@ -3,27 +3,20 @@
 
 #include <algorithm>
 #include <cassert>
-#include <format>
-#include <stdexcept>
 #include <utility>
 
 namespace uin {
-Etudiant::Etudiant(Identite identite) : identite_{std::move(identite)} {
-    if (identite_.nom.empty() || identite_.prenom.empty()) {
-        throw std::invalid_argument(std::format(
-            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule.texte()));
-    }
-}
+
+Etudiant::Etudiant(Identite identite)
+    : Personne{EtatCivil{.nom = std::move(identite.nom), .prenom = std::move(identite.prenom)}},
+      matricule_{std::move(identite.matricule)} {}
 
 Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
     : Etudiant(std::move(identite)) {
+
     for (const auto &[ue, note] : resultats) {
         enregistrerResultat(ue, note);
     }
-}
-
-std::string Etudiant::nomComplet() const {
-    return std::format("{} {}", identite_.prenom, identite_.nom);
 }
 
 void Etudiant::enregistrerResultat(UE ue, Note note) {
@@ -38,7 +31,6 @@ void Etudiant::enregistrerResultat(UE ue, Note note) {
 }
 
 double Etudiant::moyenne() const {
-
     assert(aDesResultats() && "Etudiant::moyenne() : aucun résultat");
 
     double sommePonderee{0.0};
@@ -53,7 +45,6 @@ double Etudiant::moyenne() const {
 }
 
 int Etudiant::creditsObtenus() const {
-
     int total{0};
 
     for (const auto &[ue, note] : resultats_) {
@@ -66,7 +57,6 @@ int Etudiant::creditsObtenus() const {
 }
 
 int Etudiant::creditsInscrits() const {
-
     int total{0};
 
     for (const auto &resultat : resultats_) {
