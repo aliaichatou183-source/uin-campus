@@ -1,0 +1,51 @@
+
+#pragma once
+
+#include "uincampus/etudiant.hpp"
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace uin {
+
+/// Ensemble des étudiants d'une promotion.
+/// Invariants : nom non vide ; matricules uniques.
+class Promotion {
+  public:
+    /// @throws std::invalid_argument si le nom est vide
+    explicit Promotion(std::string nom);
+
+    [[nodiscard]] const std::string &nom() const {
+        return nom_;
+    }
+
+    [[nodiscard]] std::size_t effectif() const {
+        return etudiants_.size();
+    }
+
+    [[nodiscard]] const std::vector<Etudiant> &etudiants() const {
+        return etudiants_;
+    }
+
+    /// Inscrit un étudiant dans la promotion.
+    void inscrire(Etudiant etudiant);
+
+    [[nodiscard]] bool estInscrit(std::string_view matricule) const;
+
+    /// Renvoie l'étudiant trouvé ou nullptr.
+    [[nodiscard]] const Etudiant *chercher(std::string_view matricule) const;
+
+    /// Retire et renvoie un étudiant.
+    /// @throws std::out_of_range si le matricule est inconnu
+    [[nodiscard]] Etudiant retirer(std::string_view matricule);
+
+    /// Classement par moyenne décroissante.
+    [[nodiscard]] std::vector<const Etudiant *> classement() const;
+
+  private:
+    std::string nom_;
+    std::vector<Etudiant> etudiants_;
+};
+
+} // namespace uin

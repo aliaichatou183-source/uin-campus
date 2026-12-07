@@ -47,7 +47,7 @@ class Etudiant {
 
     [[nodiscard]] std::string nomComplet() const;
 
-    void enregistrerResultat(const UE &ue, Note note);
+    void enregistrerResultat(UE ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE> &resultats() const {
         return resultats_;

@@ -30,19 +30,15 @@ std::string Etudiant::nomComplet() const {
     return std::format("{} {}", identite_.prenom, identite_.nom);
 }
 
-void Etudiant::enregistrerResultat(const UE &ue, Note note) {
-
-    // Vérifier si cette UE existe déjà.
+void Etudiant::enregistrerResultat(UE ue, Note note) {
     for (ResultatUE &resultat : resultats_) {
-
         if (resultat.ue.code() == ue.code()) {
             resultat.note = note;
             return;
         }
     }
 
-    // Si elle n'existe pas, ajouter un nouveau résultat.
-    resultats_.push_back(ResultatUE{ue, note});
+    resultats_.push_back(ResultatUE{.ue = std::move(ue), .note = note});
 }
 
 double Etudiant::moyenne() const {
