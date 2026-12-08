@@ -41,6 +41,8 @@ class Etudiant : public Personne {
     }
 
     /// Enregistre une UE partagée et sa note.
+    /// Garantie : forte.
+    /// @throws std::invalid_argument si le pointeur UE est nul.
     void enregistrerResultat(std::shared_ptr<const UE> ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE> &resultats() const {

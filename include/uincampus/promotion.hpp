@@ -29,7 +29,10 @@ class Promotion {
         return etudiants_;
     }
 
-    /// Inscrit un étudiant dans la promotion.
+    /// Inscrit un étudiant dans la promotion (paramètre puits).
+    /// Garantie : forte.
+    /// @throws CapaciteAtteinte si l’effectif maximal est atteint.
+    /// @throws ConflitDonnees si le matricule est déjà inscrit.
     void inscrire(Etudiant etudiant);
 
     [[nodiscard]] bool estInscrit(std::string_view matricule) const;
@@ -38,7 +41,8 @@ class Promotion {
     [[nodiscard]] const Etudiant *chercher(std::string_view matricule) const;
 
     /// Retire et renvoie un étudiant.
-    /// @throws std::out_of_range si le matricule est inconnu
+    /// Garantie : forte.
+    /// @throws std::out_of_range si le matricule est inconnu.
     [[nodiscard]] Etudiant retirer(std::string_view matricule);
 
     static constexpr std::size_t effectifMax = 200;

@@ -21,6 +21,7 @@ class Semestre {
     }
 
     /// Ajoute une UE et renvoie le pointeur partagé.
+    /// Garantie forte : en cas d'échec, le semestre reste inchangé.
     std::shared_ptr<const UE> ajouterUE(UE ue);
 
     /// Recherche une UE par son code.

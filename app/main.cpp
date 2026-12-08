@@ -165,13 +165,8 @@ void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &respon
 
 [[nodiscard]] uin::Matricule saisirMatricule(uin::Matricule::Generateur &generateur) {
     while (true) {
-        std::print(" Matricule (Entrée = attribution automatique) : ");
-
-        std::string saisie;
-
-        if (!std::getline(std::cin, saisie)) {
-            throw std::runtime_error("Impossible de lire le matricule.");
-        }
+        const std::string saisie =
+            uin::lireTexte(" Matricule (Entrée = attribution automatique) : ");
 
         if (saisie.empty()) {
             uin::Matricule attribue = generateur.suivant();
@@ -253,7 +248,7 @@ int main(int argc, char *argv[]) {
         for (int i{1}; i <= nbUE; ++i) {
             try {
                 semestre.ajouterUE(saisirUE(i));
-            } catch (const std::invalid_argument &erreur) {
+            } catch (const uin::ConflitDonnees &erreur) {
                 std::println(stderr, " {} — UE ignorée", erreur.what());
             }
         }
@@ -318,8 +313,14 @@ int main(int argc, char *argv[]) {
             std::println(" UE {} : {} propriétaire(s)", ue->code(), ue.use_count());
         }
 
+    } catch (const uin::SaisieInterrompue &erreur) {
+        std::println(stderr, "\\n{}", erreur.what());
+        return 2;
+    } catch (const uin::ErreurUIN &erreur) {
+        std::println(stderr, "Erreur métier : {}", erreur.what());
+        return EXIT_FAILURE;
     } catch (const std::exception &erreur) {
-        std::println(stderr, "Erreur : {}", erreur.what());
+        std::println(stderr, "Erreur inattendue : {}", erreur.what());
         return EXIT_FAILURE;
     }
 

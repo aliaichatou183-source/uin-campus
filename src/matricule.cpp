@@ -1,5 +1,6 @@
 
 #include "uincampus/matricule.hpp"
+#include "uincampus/erreurs.hpp"
 
 #include <format>
 #include <ostream>
@@ -76,13 +77,17 @@ Matricule::Generateur::Generateur(int annee, int dernierNumero)
 
 Matricule Matricule::Generateur::suivant() {
     if (dernierNumero_ >= numeroMax) {
-        throw std::length_error(
-            std::format("Plus aucun numéro de matricule disponible pour {}", annee_));
+        throw CapaciteAtteinte{
+            std::format("Plus aucun numéro de matricule disponible pour {}", annee_)};
     }
 
+    // La construction peut échouer : le compteur reste inchangé.
+    Matricule matricule{std::format("{}-{:04}-{:03}", prefixe, annee_, dernierNumero_ + 1)};
+
+    // L'incrémentation d'un int ne peut pas échouer ici.
     ++dernierNumero_;
 
-    return Matricule{std::format("{}-{:04}-{:03}", prefixe, annee_, dernierNumero_)};
+    return matricule;
 }
 
 std::ostream &operator<<(std::ostream &flux, const Matricule &m) {

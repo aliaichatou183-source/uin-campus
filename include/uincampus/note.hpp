@@ -3,8 +3,10 @@
 #include "uincampus/regles.hpp"
 
 #include <compare>
+#include <expected>
 #include <format>
 #include <iosfwd>
+#include <string>
 
 namespace uin {
 
@@ -14,6 +16,9 @@ class Note {
   public:
     /// @throws std::invalid_argument si la valeur est hors de [noteMin ; noteMax]
     explicit Note(double valeur);
+
+    /// Version sans exception : renvoie la note ou un message d’erreur.
+    [[nodiscard]] static std::expected<Note, std::string> essayer(double valeur);
 
     /// Construit une note sur 20 à partir d'un autre barème.
     [[nodiscard]] static Note depuisBareme(double valeur, double bareme);

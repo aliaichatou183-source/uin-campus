@@ -13,6 +13,14 @@ Note::Note(double valeur) : valeur_{valeur} {
     }
 }
 
+std::expected<Note, std::string> Note::essayer(double valeur) {
+    if (!estNoteValide(valeur)) {
+        return std::unexpected(
+            std::format("Note invalide : {} (attendu entre {} et {})", valeur, noteMin, noteMax));
+    }
+    return Note{valeur};
+}
+
 Note Note::depuisBareme(double valeur, double bareme) {
     if (!(bareme > 0.0)) {
         throw std::invalid_argument(std::format("Barème invalide : {}", bareme));

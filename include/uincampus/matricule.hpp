@@ -45,6 +45,8 @@ class Matricule::Generateur {
   public:
     explicit Generateur(int annee, int dernierNumero = 0);
 
+    /// Garantie : forte. Le compteur ne change que si le matricule est construit.
+    /// @throws CapaciteAtteinte si tous les numéros sont utilisés.
     [[nodiscard]] Matricule suivant();
 
     [[nodiscard]] int annee() const {
