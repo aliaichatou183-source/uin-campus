@@ -1,19 +1,23 @@
-
 #pragma once
 
+#include "uincampus/evaluation.hpp"
+#include "uincampus/note.hpp"
+
+#include <memory>
+#include <span>
 #include <string>
 
 namespace uin {
 
 /// Unité d'enseignement.
-/// Invariants : code et intitulé non vides ; credits() > 0 ; coefficient() > 0.
+/// Invariants : code et intitulé non vides ; crédits et coefficient positifs ;
+/// un mode d'évaluation est toujours présent.
 class UE {
   public:
-    /// Constructeur principal.
-    /// @throws std::invalid_argument si un invariant n'est pas respecté
-    UE(std::string code, std::string intitule, int credits, double coefficient);
+    UE(std::string code, std::string intitule, int credits, double coefficient,
+       std::shared_ptr<const ModeEvaluation> evaluation = nullptr);
 
-    /// Constructeur où le coefficient est égal au nombre de crédits.
+    /// Examen seul, coefficient égal au nombre de crédits.
     UE(std::string code, std::string intitule, int credits);
 
     [[nodiscard]] const std::string &code() const {
@@ -32,11 +36,21 @@ class UE {
         return coefficient_;
     }
 
+    [[nodiscard]] const ModeEvaluation &evaluation() const {
+        return *evaluation_;
+    }
+
+    /// Calcule la note finale en déléguant au mode d'évaluation.
+    [[nodiscard]] Note noteFinale(std::span<const Note> epreuves) const {
+        return evaluation_->noteFinale(epreuves);
+    }
+
   private:
     std::string code_;
     std::string intitule_;
     int credits_;
     double coefficient_;
+    std::shared_ptr<const ModeEvaluation> evaluation_;
 };
 
 } // namespace uin
