@@ -8,7 +8,7 @@ namespace uin {
 
 Note ModeEvaluation::noteFinale(std::span<const Note> epreuves) const {
     if (epreuves.size() != nombreEpreuves()) {
-        throw std::invalid_argument(std::format("{} : {} note(s) attendue(s), {} reçue(s)",
+        throw std::invalid_argument(std::format("{}: {} note(s) attendue(s), {} reçue(s)",
                                                 description(), nombreEpreuves(), epreuves.size()));
     }
 
@@ -25,6 +25,10 @@ std::string ModeEvaluation::libelleEpreuve(std::size_t indice) const {
 
 std::unique_ptr<ModeEvaluation> ExamenSeul::cloner() const {
     return std::make_unique<ExamenSeul>(*this);
+}
+
+ParametresEvaluation ExamenSeul::parametres() const {
+    return ParametresEvaluation{.type = TypeEvaluation::ExamenSeul};
 }
 
 double ExamenSeul::calculer(std::span<const Note> epreuves) const {
@@ -55,6 +59,11 @@ std::unique_ptr<ModeEvaluation> ControleContinuEtExamen::cloner() const {
     return std::make_unique<ControleContinuEtExamen>(*this);
 }
 
+ParametresEvaluation ControleContinuEtExamen::parametres() const {
+    return ParametresEvaluation{.type = TypeEvaluation::ControleContinuEtExamen,
+                                .poidsControleContinu = poidsControleContinu_};
+}
+
 double ControleContinuEtExamen::calculer(std::span<const Note> epreuves) const {
 
     return poidsControleContinu_ * epreuves[0].valeur() +
@@ -62,7 +71,6 @@ double ControleContinuEtExamen::calculer(std::span<const Note> epreuves) const {
 }
 
 std::string ControleContinuEtExamen::libelle(std::size_t indice) const {
-
     return std::string{libelles_[indice]};
 }
 
@@ -84,6 +92,11 @@ std::unique_ptr<ModeEvaluation> MoyenneDesDevoirs::cloner() const {
     return std::make_unique<MoyenneDesDevoirs>(*this);
 }
 
+ParametresEvaluation MoyenneDesDevoirs::parametres() const {
+    return ParametresEvaluation{.type = TypeEvaluation::MoyenneDesDevoirs,
+                                .nombreDevoirs = static_cast<int>(nombreDevoirs_)};
+}
+
 double MoyenneDesDevoirs::calculer(std::span<const Note> epreuves) const {
 
     double somme{0.0};
@@ -96,8 +109,25 @@ double MoyenneDesDevoirs::calculer(std::span<const Note> epreuves) const {
 }
 
 std::string MoyenneDesDevoirs::libelle(std::size_t indice) const {
-
     return std::format("Devoir {}", indice + 1);
+}
+
+// Fabrique
+
+std::unique_ptr<ModeEvaluation> creerModeEvaluation(const ParametresEvaluation &parametres) {
+
+    switch (parametres.type) {
+    case TypeEvaluation::ExamenSeul:
+        return std::make_unique<ExamenSeul>();
+
+    case TypeEvaluation::ControleContinuEtExamen:
+        return std::make_unique<ControleContinuEtExamen>(parametres.poidsControleContinu);
+
+    case TypeEvaluation::MoyenneDesDevoirs:
+        return std::make_unique<MoyenneDesDevoirs>(parametres.nombreDevoirs);
+    }
+
+    throw std::invalid_argument("Type de mode d'évaluation inconnu");
 }
 
 } // namespace uin

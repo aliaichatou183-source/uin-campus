@@ -11,6 +11,15 @@
 
 namespace uin {
 
+enum class TypeEvaluation { ExamenSeul, ControleContinuEtExamen, MoyenneDesDevoirs };
+
+/// Paramètres nécessaires pour reconstruire un mode d'évaluation.
+struct ParametresEvaluation {
+    TypeEvaluation type{TypeEvaluation::ExamenSeul};
+    double poidsControleContinu{0.4};
+    int nombreDevoirs{0};
+};
+
 /// Classe de base : idiome NVI.
 class ModeEvaluation {
   public:
@@ -23,6 +32,7 @@ class ModeEvaluation {
     [[nodiscard]] virtual std::size_t nombreEpreuves() const = 0;
     [[nodiscard]] virtual std::string description() const = 0;
     [[nodiscard]] virtual std::unique_ptr<ModeEvaluation> cloner() const = 0;
+    [[nodiscard]] virtual ParametresEvaluation parametres() const = 0;
 
   protected:
     ModeEvaluation() = default;
@@ -33,7 +43,6 @@ class ModeEvaluation {
 
   private:
     [[nodiscard]] virtual double calculer(std::span<const Note> epreuves) const = 0;
-
     [[nodiscard]] virtual std::string libelle(std::size_t indice) const = 0;
 };
 
@@ -48,10 +57,10 @@ class ExamenSeul final : public ModeEvaluation {
     }
 
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override;
+    [[nodiscard]] ParametresEvaluation parametres() const override;
 
   private:
     [[nodiscard]] double calculer(std::span<const Note> epreuves) const override;
-
     [[nodiscard]] std::string libelle(std::size_t indice) const override;
 };
 
@@ -68,12 +77,11 @@ class ControleContinuEtExamen final : public ModeEvaluation {
     }
 
     [[nodiscard]] std::string description() const override;
-
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override;
+    [[nodiscard]] ParametresEvaluation parametres() const override;
 
   private:
     [[nodiscard]] double calculer(std::span<const Note> epreuves) const override;
-
     [[nodiscard]] std::string libelle(std::size_t indice) const override;
 
     static constexpr std::array<std::string_view, 2> libelles_{"Contrôle continu", "Examen"};
@@ -90,15 +98,17 @@ class MoyenneDesDevoirs final : public ModeEvaluation {
     }
 
     [[nodiscard]] std::string description() const override;
-
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override;
+    [[nodiscard]] ParametresEvaluation parametres() const override;
 
   private:
     [[nodiscard]] double calculer(std::span<const Note> epreuves) const override;
-
     [[nodiscard]] std::string libelle(std::size_t indice) const override;
 
     std::size_t nombreDevoirs_;
 };
+
+[[nodiscard]] std::unique_ptr<ModeEvaluation>
+creerModeEvaluation(const ParametresEvaluation &parametres);
 
 } // namespace uin

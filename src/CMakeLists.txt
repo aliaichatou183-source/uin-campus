@@ -1,4 +1,3 @@
-
 # Génération du fichier de configuration
 configure_file(
     config.hpp.in
@@ -22,7 +21,7 @@ add_library(uincampus_core
     administratif.cpp
     evaluation.cpp
     semestre.cpp
-
+    persistence.cpp
 )
 
 # Alias public
@@ -47,5 +46,9 @@ target_include_directories(uincampus_core
 # Standard C++ nécessaire aux utilisateurs de la bibliothèque
 target_compile_features(uincampus_core PUBLIC cxx_std_23)
 
-# Options communes
-target_link_libraries(uincampus_core PRIVATE uincampus_options)
+# Options et dépendance JSON
+target_link_libraries(uincampus_core
+    PRIVATE
+        uincampus_options
+        nlohmann_json::nlohmann_json
+)
