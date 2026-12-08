@@ -1,10 +1,10 @@
-
 #include "uincampus/uincampus.hpp"
 
 #include <cstdlib>
 #include <exception>
 #include <format>
 #include <iostream>
+#include <memory>
 #include <print>
 #include <span>
 #include <stdexcept>
@@ -16,6 +16,11 @@
 namespace {
 
 enum class Suite { Continuer, Terminer, Erreur };
+
+struct UEPlanifiee {
+    uin::UE ue;
+    std::unique_ptr<uin::ModeEvaluation> evaluation;
+};
 
 void afficherAide() {
     std::println("Usage : uin-campus [--version] [--aide]");
@@ -41,7 +46,8 @@ void afficherAide() {
 }
 
 void afficherSignataire(std::string_view role, const uin::Personne &personne) {
-    std::println("{} {}", role, personne.nomComplet());
+
+    std::println("{:<26}{} ({})", role, personne.nomComplet(), personne.statut());
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -70,8 +76,67 @@ Suite traiterOptions(std::span<char *> arguments) {
     return Suite::Continuer;
 }
 
+[[nodiscard]] uin::UE saisirUE(int numero) {
+    std::println("\nUE {}", numero);
+
+    std::string code = uin::lireTexteNonVide(" Code : ");
+    std::string intitule = uin::lireTexteNonVide(" Intitulé : ");
+
+    const int credits = uin::lireEntier(" Crédits (1 à 30) : ", 1, 30);
+
+    const int coefficient =
+        uin::lireEntier(" Coefficient (1 à 10, 0 = égal aux crédits) : ", 0, 10);
+
+    if (coefficient == 0) {
+        return uin::UE{std::move(code), std::move(intitule), credits};
+    }
+
+    return uin::UE{std::move(code), std::move(intitule), credits, static_cast<double>(coefficient)};
+}
+
+[[nodiscard]] std::unique_ptr<uin::ModeEvaluation> saisirModeEvaluation() {
+    std::println("\n Mode d'évaluation :");
+    std::println("  1. Examen seul");
+    std::println("  2. Contrôle continu + examen");
+    std::println("  3. Moyenne de devoirs");
+
+    switch (uin::lireEntier(" Choix (1 à 3) : ", 1, 3)) {
+    case 1:
+        return std::make_unique<uin::ExamenSeul>();
+
+    case 2: {
+        const int pourcentage =
+            uin::lireEntier(" Poids du contrôle continu en % (10 à 90) : ", 10, 90);
+
+        return std::make_unique<uin::ControleContinuEtExamen>(pourcentage / 100.0);
+    }
+
+    default: {
+        const int nombre = uin::lireEntier(" Nombre de devoirs (2 à 10) : ", 2, 10);
+
+        return std::make_unique<uin::MoyenneDesDevoirs>(nombre);
+    }
+    }
+}
+
+[[nodiscard]] uin::Note saisirNoteFinale(const UEPlanifiee &planifiee) {
+
+    const auto &[ue, evaluation] = planifiee;
+
+    std::vector<uin::Note> epreuves;
+    epreuves.reserve(evaluation->nombreEpreuves());
+
+    for (std::size_t k{0}; k < evaluation->nombreEpreuves(); ++k) {
+        epreuves.emplace_back(
+            uin::lireNote(std::format(" {} — {} : ", ue.code(), evaluation->libelleEpreuve(k))));
+    }
+
+    return evaluation->noteFinale(epreuves);
+}
+
 void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &responsable,
                     const uin::Administratif &agent) {
+
     std::println("\n{:=<72}", "");
     std::println("Relevé de notes — {} ({})", etudiant.nomComplet(), etudiant.matricule());
     std::println("{:=<72}", "");
@@ -105,27 +170,8 @@ void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &respon
     afficherSignataire("Établi par :", agent);
 }
 
-[[nodiscard]] uin::UE saisirUE(int numero) {
-    std::println("\nUE {}", numero);
-
-    std::string code = uin::lireTexteNonVide(" Code : ");
-
-    std::string intitule = uin::lireTexteNonVide(" Intitulé : ");
-
-    const int credits = uin::lireEntier(" Crédits (1 à 30) : ", 1, 30);
-
-    const int coefficient =
-        uin::lireEntier(" Coefficient (1 à 10, 0 = égal aux crédits) : ", 0, 10);
-
-    if (coefficient == 0) {
-        return uin::UE{std::move(code), std::move(intitule), credits};
-    }
-
-    return uin::UE{std::move(code), std::move(intitule), credits, static_cast<double>(coefficient)};
-}
-
-// Saisie manuelle ou attribution automatique du matricule.
 [[nodiscard]] uin::Matricule saisirMatricule(uin::Matricule::Generateur &generateur) {
+
     while (true) {
         std::print(" Matricule (Entrée = attribution automatique) : ");
 
@@ -135,15 +181,14 @@ void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &respon
             throw std::runtime_error("Impossible de lire le matricule.");
         }
 
-        // Entrée seule : attribution automatique.
         if (saisie.empty()) {
             uin::Matricule attribue = generateur.suivant();
 
             std::println(" → matricule attribué : {}", attribue);
+
             return attribue;
         }
 
-        // Saisie manuelle : vérifier le format avant construction.
         if (uin::Matricule::estValide(saisie)) {
             return uin::Matricule{saisie};
         }
@@ -154,6 +199,7 @@ void afficherReleve(const uin::Etudiant &etudiant, const uin::Enseignant &respon
 }
 
 void afficherClassement(const uin::Promotion &promotion, const uin::Enseignant &responsable) {
+
     std::println("\n{:=<64}", "");
     std::println("Classement — {} ({} étudiant(s))", promotion.nom(), promotion.effectif());
     std::println("{:=<64}", "");
@@ -166,6 +212,17 @@ void afficherClassement(const uin::Promotion &promotion, const uin::Enseignant &
     std::println();
     std::println("Responsable pédagogique : {}", responsable.nomComplet());
     std::println("Grade : {}", responsable.grade());
+}
+
+void afficherAnnuaire(std::span<const uin::Personne *const> personnes) {
+
+    std::println("\n{:=<64}", "");
+    std::println("Annuaire ({} personnes)", personnes.size());
+    std::println("{:=<64}", "");
+
+    for (const uin::Personne *personne : personnes) {
+        std::println("{:<26}{}", personne->statut(), personne->nomComplet());
+    }
 }
 
 } // namespace
@@ -201,25 +258,31 @@ int main(int argc, char *argv[]) {
         uin::Administratif agent{saisirEtatCivil(), "Scolarité",
                                  uin::lireTexteNonVide(" Fonction : ")};
 
-        // 1. Saisie des UE une seule fois.
+        // 1. Programme du semestre : UE et modes d'évaluation.
         const int nbUE = uin::lireEntier("Nombre d'UE du semestre (1 à 30) : ", 1, 30);
 
-        std::vector<uin::UE> ues;
-        ues.reserve(static_cast<std::size_t>(nbUE));
+        std::vector<UEPlanifiee> programme;
+        programme.reserve(static_cast<std::size_t>(nbUE));
 
         for (int i{1}; i <= nbUE; ++i) {
-            ues.push_back(saisirUE(i));
+            programme.push_back(UEPlanifiee{saisirUE(i), saisirModeEvaluation()});
+        }
+
+        std::println("\nProgramme du semestre :");
+
+        for (const auto &[ue, evaluation] : programme) {
+            std::println(" {:<8} {:<30} {}", ue.code(), ue.intitule(), evaluation->description());
         }
 
         // 2. Nombre d'étudiants.
         const int nbEtudiants = uin::lireEntier("\nNombre d'étudiants (1 à 100) : ", 1, 100);
 
-        // 3. Création du générateur pour l'année choisie.
+        // 3. Générateur de matricules.
         const int annee = uin::lireEntier("Année d'inscription (2000 à 2100) : ", 2000, 2100);
 
         uin::Matricule::Generateur generateur{annee};
 
-        // 4. Saisie des étudiants et de leurs notes.
+        // 4. Saisie des étudiants et calcul de leurs notes finales.
         for (int i{1}; i <= nbEtudiants; ++i) {
             std::println("\nÉtudiant {}", i);
 
@@ -227,27 +290,38 @@ int main(int argc, char *argv[]) {
                                     .nom = uin::lireTexteNonVide(" Nom : "),
                                     .prenom = uin::lireTexteNonVide(" Prénom : ")}};
 
-            for (const uin::UE &ue : ues) {
-                const double note = uin::lireNote(std::format("\n Note en {} : ", ue.code()));
-
-                etudiant.enregistrerResultat(ue, uin::Note{note});
+            for (const UEPlanifiee &planifiee : programme) {
+                etudiant.enregistrerResultat(planifiee.ue, saisirNoteFinale(planifiee));
             }
 
             try {
                 promotion.inscrire(std::move(etudiant));
-            } catch (const std::invalid_argument &e) {
-                std::println(stderr, " {} — étudiant ignoré", e.what());
+            } catch (const std::invalid_argument &erreur) {
+                std::println(stderr, " {} — étudiant ignoré", erreur.what());
             }
         }
 
-        // 5. Affichage des relevés.
-        for (const uin::Etudiant &e : promotion.etudiants()) {
-            afficherReleve(e, responsable, agent);
+        // 5. Relevés.
+        for (const uin::Etudiant &etudiant : promotion.etudiants()) {
+            afficherReleve(etudiant, responsable, agent);
         }
-        // 6. Affichage du classement avec gestion des ex æquo.
+
+        // 6. Classement.
         afficherClassement(promotion, responsable);
-    } catch (const std::exception &e) {
-        std::println(stderr, "Erreur : {}", e.what());
+
+        // 7. Annuaire polymorphe.
+        std::vector<const uin::Personne *> annuaire{&responsable, &agent};
+
+        annuaire.reserve(2 + promotion.effectif());
+
+        for (const uin::Etudiant &etudiant : promotion.etudiants()) {
+            annuaire.push_back(&etudiant);
+        }
+
+        afficherAnnuaire(std::span<const uin::Personne *const>{annuaire});
+
+    } catch (const std::exception &erreur) {
+        std::println(stderr, "Erreur : {}", erreur.what());
         return EXIT_FAILURE;
     }
 
